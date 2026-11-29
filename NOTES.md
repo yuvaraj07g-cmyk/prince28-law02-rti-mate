@@ -335,7 +335,7 @@ making it the best-performing version.
 |---|---|---|
 | Extract / gave up | Item 8 | LLM rate limits (Gemini 503 and Groq 429) caused retries and a 60-second timeout |
 | Parse / gave up | Item 11 | Failed; exact reason still needs checking |
- 
+
 ### Live ingestion
 
 - RTI Mate on Render: **5 documents in the database** (reported in INGEST_REPORT.md); live 5-document test result: **not yet confirmed**. Failed: **—**. The reasons: **—**

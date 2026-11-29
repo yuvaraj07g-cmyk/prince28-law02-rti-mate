@@ -25,10 +25,14 @@ async def failed_paths(session: AsyncSession) -> set[str]:
 
 
 async def save_document(session: AsyncSession, record: dict, parsed: ParsedDoc) -> None:
-    """One manifest record + its parsed pages -> documents and pages. Clears an old failure."""
+    """Save a document and its pages, then verify that it exists."""
+
     title = parsed.title or record.get("title") or Path(record["path"]).stem
+
+    doc_id = document_id(record["sha256"])
+
     document = Document(
-        external_id=document_id(record["sha256"]),
+        external_id=doc_id,
         title=title[:500],
         source_url=record["url"],
         licence=(record.get("licence") or "")[:200],
@@ -42,11 +46,27 @@ async def save_document(session: AsyncSession, record: dict, parsed: ParsedDoc) 
             "tables": sum(p.tables for p in parsed.pages),
             "chars": sum(len(p.text) for p in parsed.pages),
         },
-        pages=[Page(page_no=p.page_no, text=p.text, headings=p.headings) for p in parsed.pages],
+        pages=[
+            Page(
+                page_no=page.page_no,
+                text=page.text,
+                headings=page.headings,
+            )
+            for page in parsed.pages
+        ],
     )
+
     session.add(document)
+
     await session.execute(delete(ParseFailure).where(ParseFailure.path == record["path"]))
-    await session.commit()  # one transaction per file: a crash never leaves half a document
+
+    await session.commit()
+
+    # Verify that the document was saved.
+    saved = await session.scalar(select(Document).where(Document.external_id == doc_id))
+
+    if saved is None:
+        raise RuntimeError(f"Document was not saved: {doc_id}")
 
 
 async def save_failure(session: AsyncSession, record: dict, error: ParseError) -> None:
