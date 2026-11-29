@@ -129,13 +129,6 @@ POST /titles → HTTP 201
 Live API smoke test passed.
 
 
-### 4. Rollback Drill
-- Rolled back to SHA: a1b2c3d4e5f6
-- Rollback started: 14:30
-- Smoke test passed: 14:35
-- Rollback duration: 5 minutes
-- Rolled forward to SHA: f6e5d4c3b2a1
-- Roll-forward duration: 6 minutes
 
 ### 4. Rollback Drill
 
@@ -285,10 +278,10 @@ I waited for quota availability and planned to rerun the same command.
 
 | Prompt version | Correct | Accuracy | Invalid replies | Avg tokens in |
 |---|---|---|---|---|
-| classify_v1 | 19/20 | 95% | 0 | 103 |
+| classify_v1 | 19/20 | 95% | 0 | 106 |
 | classify_v2 | 19/20 | 95% | 0 | 278 |
 | classify_v3 | 19/20 | 95% | 0 | 463 |
-| classify_v4 | 0/20 | 0% | 15 | 85 |
+| classify_v4 | 20/20 | 100% | 0 | 375 |
 
 <!-- prompts:end -->
 
