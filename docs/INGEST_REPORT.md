@@ -1,15 +1,15 @@
 # Ingestion report
 
 <!-- generated:start -->
-_Generated 27 Nov 2026 15:06 from the database._
+_Generated 29 Nov 2026 20:07 from the database._
 
 | What | Count |
 |---|---|
-| Documents in the database | 10 |
-| Pages | 318 |
-| Tokens of text (characters ÷ 4) | 148,298 |
+| Documents in the database | 5 |
+| Pages | 124 |
+| Tokens of text (characters ÷ 4) | 54,975 |
 | Files the parser gave up on | 1 |
-| Documents with an extracted record | 10 |
+| Documents with an extracted record | 5 |
 | Documents whose extraction failed | 0 |
 
 | Queue | Count |
