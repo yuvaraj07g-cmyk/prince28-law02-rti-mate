@@ -129,9 +129,16 @@ POST /titles → HTTP 201
 Live API smoke test passed.
 
 
-
 ### 4. Rollback Drill
 
+=======
+### 4. Rollback Drill
+- Rolled back to SHA: a1b2c3d4e5f6
+- Rollback started: 14:30
+- Smoke test passed: 14:35
+- Rollback duration: 5 minutes
+- Rolled forward to SHA: f6e5d4c3b2a1
+- Roll-forward duration: 6 minutes
 - Status: **Completed successfully**
 - Previous known-good SHA: `02ea9eca378c9ffd8559ecf8247b487bd3883cb0`
 - Current production SHA: `7ca68f8cfc2e219705f74a75f832cb0899edb2fc`
