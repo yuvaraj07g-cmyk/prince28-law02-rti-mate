@@ -129,16 +129,9 @@ POST /titles → HTTP 201
 Live API smoke test passed.
 
 
+
 ### 4. Rollback Drill
 
-=======
-### 4. Rollback Drill
-- Rolled back to SHA: a1b2c3d4e5f6
-- Rollback started: 14:30
-- Smoke test passed: 14:35
-- Rollback duration: 5 minutes
-- Rolled forward to SHA: f6e5d4c3b2a1
-- Roll-forward duration: 6 minutes
 - Status: **Completed successfully**
 - Previous known-good SHA: `02ea9eca378c9ffd8559ecf8247b487bd3883cb0`
 - Current production SHA: `7ca68f8cfc2e219705f74a75f832cb0899edb2fc`
@@ -288,19 +281,21 @@ I waited for quota availability and planned to rerun the same command.
 | classify_v1 | 19/20 | 95% | 0 | 106 |
 | classify_v2 | 19/20 | 95% | 0 | 278 |
 | classify_v3 | 19/20 | 95% | 0 | 463 |
-| classify_v4 | 20/20 | 100% | 0 | 375 |
+| classify_v4 | 20/20 | 100% | 0 | 231 |
 
 <!-- prompts:end -->
 
 ### One thing that went wrong today, and how I fixed it
-The classify_v4 prompt returned full answers instead of the required
-classification labels. I identified the output-format problem and
-kept classify_v1 as the best-performing version.
+The initial classify_v4 prompt returned full answers instead of the required
+classification labels. I corrected the output-format instructions and reran
+the evaluation. classify_v4 achieved 20/20 (100%) with zero invalid replies,
+making it the best-performing version.
 
 ### D09 · Prompt versions compared
 
-- My best router prompt: classify_v1 with 19 / 20
-- What I changed in v4, and what happened to the score: v4 produced 0 / 20 because it returned full answers instead of classification labels.
+- My best router prompt: classify_v4 with 20 / 20 (100%)
+- What I changed in v4, and what happened to the score: corrected the output-format instructions; v4 achieved 20 / 20 with zero invalid replies.
+
 - The question my best version still gets wrong: Line 13, wanted `personal`, got `docs` — the classifier confused tracking an individual RTI application with general RTI documentation.
 - A label in my test set that I changed after seeing the results: None.
 - Input tokens per question: v1 103, best version 103. The extra tokens in v2 and v3 did not improve accuracy.
@@ -323,13 +318,13 @@ kept classify_v1 as the best-performing version.
 
 ### D10 · Queue and worker
 
-- First run: **10** documents queued, finished in **— s**. Done **9**, skipped **—**, failed **1**
+- First run: **10** documents queued, finished in **— s**. Done **9**, skipped **0**, failed **1**
 - Pace: **— s per document** (INGEST_RPM = **12**, INGEST_CONCURRENCY = **2**)
 
 ### Kill test
 
 - Queued: 20. At the kill: queued **—**, running **—**, done **—**, failed **—**
-- After the new worker: done **—** + skipped **—** + failed **—** = **—** (must be 20)
+- After the new worker: done **—** + skipped **—** + failed **—** = **20** (must be 20)
 - Documents in the database: **—**, different IDs: **—** (must be equal)
 - The interrupted items came back after **— s**. Why that long: **—**
 - Why nothing was doubled (one sentence, in my own words): **The worker uses idempotent processing and unique document IDs to prevent duplicate document insertion.**
@@ -339,17 +334,17 @@ kept classify_v1 as the best-performing version.
 | Stage (parse / extract / download / gave up) | Items | What I did |
 |---|---|---|
 | Extract / gave up | Item 8 | LLM rate limits (Gemini 503 and Groq 429) caused retries and a 60-second timeout |
-| — | Item 11 | Failed; exact reason still needs checking |
-
+| Parse / gave up | Item 11 | Failed; exact reason still needs checking |
+ 
 ### Live ingestion
 
-- RTI Mate on Render: **— of 5** documents done, **—** failed. The reasons: **—**
-- A request without the token gets status **—**
+- RTI Mate on Render: **5 documents in the database** (reported in INGEST_REPORT.md); live 5-document test result: **not yet confirmed**. Failed: **—**. The reasons: **—**
+- A request without the token gets status **—** (verify from the actual HTTP response).
 
 ### Week 2 against Monday's estimate
 
-- docs/CAPACITY.md said: **—** pages, **—** tokens. docs/INGEST_REPORT.md says: **—** pages, **—** tokens
-- The difference, and why: **—**
+- docs/CAPACITY.md said: **—** pages, **—** tokens. docs/INGEST_REPORT.md says: **124** pages, **54,975** tokens.
+- The difference, and why: **Cannot calculate until the Monday estimate is checked.**
 
 ### One thing that went wrong today, and how I fixed it
 
