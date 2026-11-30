@@ -381,3 +381,20 @@ Latest `scripts/inspect_queue.py` inspection:
 ### One thing that went wrong today, and how I fixed it
 
 Redis initially could not be reached by the ingestion queue. I corrected the local Redis URL to `redis://localhost:6379/0`, restarted the worker, and confirmed that jobs were processed. Later, Gemini returned HTTP 503 and Groq returned HTTP 429 rate-limit errors, causing retries and one timeout.
+
+## D07 · Parser comparison
+
+<!-- parsers:start -->
+| File | Parsers (A / B) | Pages | A found | B found | Time (A / B) | Better, why |
+|---|---|---|---|---|---|---|
+| rtiactmarathi-6a26e5a9.pdf | PyMuPDF / pypdf | - | FAILED: no_text_layer | FAILED: no_text_layer | 3.59 s / 0.03 s | |
+| RTI_Online_User_Manual.pdf | PyMuPDF / pypdf | 29 | 8,729 chars, 37 headings, 0 tables | 8,525 chars, 0 headings, 0 tables | 0.56 s / 0.17 s | |
+| guidebook-rtiact-383e7792.pdf | PyMuPDF / pypdf | 37 | 50,511 chars, 16 headings, 19 tables | 46,890 chars, 0 headings, 0 tables | 3.20 s / 0.87 s | |
+| cic-committees-bodies.pdf | PyMuPDF / pypdf | 4 | 4,507 chars, 43 headings, 0 tables | 4,338 chars, 0 headings, 0 tables | 0.10 s / 0.38 s | |
+| RTI_Act_2005.pdf | PyMuPDF / pypdf | 23 | 68,240 chars, 103 headings, 0 tables | 67,487 chars, 0 headings, 0 tables | 4.61 s / 0.12 s | |
+| rti-actinhindi-6e482adb.pdf | PyMuPDF / pypdf | 27 | 54,533 chars, 913 headings, 0 tables | 50,730 chars, 0 headings, 0 tables | 2.98 s / 0.52 s | |
+| rtiact-kannada-45ae87cf.pdf | PyMuPDF / pypdf | 30 | 73,878 chars, 0 headings, 0 tables | 73,815 chars, 0 headings, 0 tables | 0.17 s / 0.28 s | |
+| rti-act-2005-gujarati-383159c1.pdf | PyMuPDF / pypdf | 77 | 157,808 chars, 74 headings, 15 tables | FAILED: corrupt | 1.85 s / 0.11 s | |
+| rti-rules-2019-036c0d50.pdf | PyMuPDF / pypdf | 7 | 27,220 chars, 20 headings, 0 tables | 32,847 chars, 0 headings, 0 tables | 0.62 s / 0.58 s | |
+| cic-organisation-functions.pdf | PyMuPDF / pypdf | 8 | 17,652 chars, 18 headings, 3 tables | 17,372 chars, 0 headings, 0 tables | 0.64 s / 0.28 s | |
+<!-- parsers:end -->
