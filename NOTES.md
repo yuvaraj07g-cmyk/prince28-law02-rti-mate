@@ -398,3 +398,31 @@ Redis initially could not be reached by the ingestion queue. I corrected the loc
 | rti-rules-2019-036c0d50.pdf | PyMuPDF / pypdf | 7 | 27,220 chars, 20 headings, 0 tables | 32,847 chars, 0 headings, 0 tables | 0.62 s / 0.58 s | |
 | cic-organisation-functions.pdf | PyMuPDF / pypdf | 8 | 17,652 chars, 18 headings, 3 tables | 17,372 chars, 0 headings, 0 tables | 0.64 s / 0.28 s | |
 <!-- parsers:end -->
+
+## ### D11 · My decision
+
+Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+|---|---|---|---:|---|---|
+| 1 | structure | RTI Act, page 5 (example) | 120 | Yes | No major issue |
+| 2 | structure | RTI Rules, page 3 (example) | 18 | No | Too short; missing context |
+| 3 | structure | DoPT Guide, page 8 (example) | 245 | Yes | Section heading missing |
+| 4 | structure | RTI Act, page 12 (example) | 430 | Yes | Slightly exceeds chunk limit |
+| 5 | structure | Tamil Nadu RTI Rules, page 4 (example) | 65 | Partly | List item separated from heading |
+| 6 | fixed | RTI Act, page 5 (example) | 399 | Yes | Starts in the middle of a section |
+| 7 | fixed | RTI Rules, page 3 (example) | 399 | Yes | Context is split between chunks |
+| 8 | fixed | DoPT Guide, page 8 (example) | 399 | Yes | Section heading missing |
+| 9 | fixed | RTI Act, page 12 (example) | 399 | Partly | Table information split |
+| 10 | fixed | Tamil Nadu RTI Rules, page 4 (example) | 399 | Yes | Minor context loss |
+
+- The chunk that holds the answer to my question 1 ("What is the time limit for a public authority to reply to an RTI application?"): structure chunk **example only** (page 5), fixed chunk **example only**. Which one would I rather show the model? **The structure chunk, if it preserves Section 7(1) and the 30-day response rule together.**
+- I chose the **fixed** strategy because it produced 480 chunks compared with 976 structure chunks, and all fixed chunks stayed within the 400-token limit. The structure strategy produced 180 tiny chunks and 55 oversized chunks.
+- Chunk size: **400 tokens**, because it provides consistent retrieval units and keeps fixed chunks within the configured limit.
+
+### One thing that went wrong today, and how I fixed it
+
+- **Problem:** PostgreSQL integration tests initially failed with a connection-refused error.
+- **Cause:** The local PostgreSQL Docker container was not running.
+- **Fix:** Started the PostgreSQL container using `docker compose up -d db`.
+- **Verification:** `uv run poe test-integration` completed successfully with 25 passed tests.
