@@ -274,7 +274,7 @@ The Gemini API returned HTTP 429 because the quota was exceeded. I waited for qu
 <!-- prompts:start -->
 
 | Prompt version | Correct | Accuracy | Invalid replies | Avg tokens in |
-|---|---:|---:|---:|---:|
+|---|---|---|---|---|
 | classify_v1 | 19/20 | 95% | 0 | 106 |
 | classify_v2 | 19/20 | 95% | 0 | 278 |
 | classify_v3 | 19/20 | 95% | 0 | 463 |
@@ -301,23 +301,32 @@ The initial classify_v4 prompt returned full answers instead of the required cla
 - Fields I deleted, and why they make no sense per document: document-level fields that do not apply to individual documents.
 - The field I tightened, and how: page_no must be a positive integer, and title must be a non-empty string.
 
+
 ### Extraction run
 
 **Historical extraction result:**
 
 - Prompt version: `extract_v1`.
-- Documents: 3 ok, 0 repaired, 0 failed (of 11 parsed).
-- At that time, Gemini API returned HTTP 429 because the current quota was exceeded. Eight documents were pending.
-- Most common failure reason: Gemini API quota exceeded (HTTP 429).
-- A record that was valid but wrong: Not yet verified.
-- Historical cost at list price: Rs 0.1678 in total, approximately Rs 0.0559 per successfully extracted document.
+- Initial run: 3 successful, 0 repaired, 0 failed (of 11 parsed documents).
+- Eight documents were pending at that time because Gemini returned HTTP 429.
+- The extraction was subsequently completed using `openai/gpt-oss-20b`.
 
-**Latest schema-mode check:**
+**Latest verified database result:**
+
+- Prompt version: `extract_v1`.
+- Eligible documents: 22.
+- Successfully extracted and validated: 22.
+- Repaired: verify from extraction run logs; do not infer from attempts alone.
+- Failed: 0.
+- Pending: 0.
+- Verification: Neon database query confirmed 22 handled, 22 successful, 0 failed.
+
+**Provider-enforced JSON Schema:**
 
 - Command: `uv run python scripts/extract_metadata.py --schema`
-- Output: `pending=0 ok=0 repaired=0 failed=0`.
-- Model calls: 0.
-- This run did not make a provider request, so provider-enforced JSON schema has not yet been verified by this run.
+- Latest run: `pending=0`, `ok=0`, `failed=0`.
+- Provider-enforced schema remains unverified because no model request was made.
+
 
 ## D10 · Queue and worker
 
