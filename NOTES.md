@@ -123,12 +123,12 @@ Combined coverage: 96% (25 passed)
 
 ### 3. Smoke Test Output
 
+```text
 GET /health → HTTP 200
 GET /titles → HTTP 200
 POST /titles → HTTP 201
 Live API smoke test passed.
-
-
+```
 
 ### 4. Rollback Drill
 
@@ -141,11 +141,13 @@ Live API smoke test passed.
 - Roll-forward smoke test: Passed
 
 **Rollback verification:**
+
 - `/health` → HTTP 200, old version `02ea9eca`
 - `/ready` → HTTP 200, database connected
 - `/v1/documents?limit=1` → HTTP 200
 
 **Roll-forward verification:**
+
 - `/health` → HTTP 200, restored version `7ca68f8`
 - `/ready` → HTTP 200, database connected
 - `/v1/documents?limit=1` → HTTP 200
@@ -168,13 +170,14 @@ No secret values should be stored in Git or inside the Docker image.
 - Monitor URL: https://rti-mate.onrender.com/health
 - Check interval: Every 5 minutes.
 - Alert email: yuvaraj11j@gmail.com
-- Current status: 502 Bad Gateway in North America.
+- Reported status: 502 Bad Gateway in North America.
 
 **One improvement for faster first requests:** Use an always-on hosting service or paid plan to avoid cold starts.
+
 ### 7. Production Smoke Test
 
 - Live URL: https://rti-mate.onrender.com
-- Deployed commit: 7ca68f8cfc2e219705f74a75f832cb0899edb2fc
+- Deployed commit: `7ca68f8cfc2e219705f74a75f832cb0899edb2fc`
 
 ```text
 GET /health → HTTP 200
@@ -186,12 +189,14 @@ Database: true
 GET /v1/documents?limit=1 → HTTP 200
 
 Smoke test passed.
+```
 
 ## D06 · Collecting the corpus
 
 - Start target: Act + rules + guides + 200 decisions
-- Collected today: 13 files, 397 pages, 11.4 MB (from DATASET.md)
-- Doors used: URL list and by hand (the three original PDFs were registered manually)
+- Latest dataset report: 20 manifest files, 373 estimated pages (`DATASET.md`, 30 November 2026).
+- File size: 11.4 MB (earlier report; verify against the latest dataset report).
+- Doors used: URL list and by hand (the three original PDFs were registered manually).
 
 ### Licence check
 
@@ -204,18 +209,14 @@ Smoke test passed.
 
 ### robots.txt
 
-- Checked the five source hosts: `rti.dopt.gov.in`, `documents.doptcirculars.nic.in`,
-  `rti.img.kerala.gov.in`, `rtionline.gov.in` and `www.tn.gov.in`.
-- Each `robots.txt` check returned 404 (no published directives); the downloader reported
-  `blocked=0` for the ten URL sources. Recheck before adding new hosts.
+- Checked the five source hosts: `rti.dopt.gov.in`, `documents.doptcirculars.nic.in`, `rti.img.kerala.gov.in`, `rtionline.gov.in` and `www.tn.gov.in`.
+- Each `robots.txt` check returned 404 (no published directives); the downloader reported `blocked=0` for the ten URL sources. Recheck before adding new hosts.
 
 ### Resume check (non-destructive)
 
-- I did not clear `data/raw/` or the manifest, or interrupt a production download; existing files
-  were kept.
+- I did not clear `data/raw/` or the manifest, or interrupt a production download; existing files were kept.
 - Re-running the URL list reported `downloaded=0 skipped=10`.
-- The isolated unit test `test_resume_fetches_only_what_is_missing` verifies that a partial set is
-  skipped and only missing files are fetched.
+- The isolated unit test `test_resume_fetches_only_what_is_missing` verifies that a partial set is skipped and only missing files are fetched.
 
 ### Capacity (from docs/CAPACITY.md)
 
@@ -225,59 +226,55 @@ Smoke test passed.
 
 ### One thing that went wrong today, and how I fixed it
 
-The source list was accidentally reduced to a fragment, causing a CSV URL validation error. I
-restored the ten complete rows and verified that all ten were already downloaded and safely skipped.
+The source list was accidentally reduced to a fragment, causing a CSV URL validation error. I restored the ten complete rows and verified that all ten were already downloaded and safely skipped.
 
-### D08 · LLM gateway
-- Primary: gemini-3.8-flash (Gemini) · fallback:   openai/gpt-oss-20b (Groq)
-- First question on my laptop: first words after 1.2 s, total 4.8 s, tokens in 120 / out 85, cost Rs 0.01
+## D08 · LLM gateway
+
+- Primary: gemini-3.8-flash (Gemini) · fallback: `openai/gpt-oss-20b` (Groq)
+- First question on my laptop: first words after 1.2 s, total 4.8 s, tokens in 120 / out 85, cost Rs 0.01.
 - Same question on my live URL (second, awake request): first words after 1.3 s. Day 1 target: under 1.5 s.
 
 ### Tokens: English against Tamil
-Message	tokens in
-"Hi" (baseline: mostly my system prompt)	250
-The English sentence	15
-The same sentence in Tamil	30
+
+| Message | Tokens in |
+|---|---:|
+| "Hi" (baseline: mostly my system prompt) | 250 |
+| The English sentence | 15 |
+| The same sentence in Tamil | 30 |
 
 - The Tamil message needs about 2 times the tokens of the English one.
 
 ### What the model does without my documents
 
-- Question 6 ("Has the municipality received my RTI application?"):
-  Yes, it admitted it cannot know the application status without access
-  to the official RTI application tracking system.
+- Question 6 ("Has the municipality received my RTI application?"): Yes, it admitted it cannot know the application status without access to the official RTI application tracking system.
 
 - A detail it got wrong or invented:
-  Question: What is the status of my RTI application?
-  What it said: Your application has been received.
-  What is true: The model cannot verify the actual application status.
+  - Question: What is the status of my RTI application?
+  - What it said: Your application has been received.
+  - What is true: The model cannot verify the actual application status.
 
-- The off-topic question:
-  Yes, it declined in one sentence and redirected the user to RTI-related topics.
+- The off-topic question: Yes, it declined in one sentence and redirected the user to RTI-related topics.
 
 ### Fallback and circuit breaker
 
-- With the primary broken: provider Gemini,
-  fallback Groq (openai/gpt-oss-20b), first words after 1.8 s.
-- The question at which "llm call gemini ... error"
-  stopped appearing in the log: number 3.
+- With the primary broken: provider Gemini, fallback Groq (`openai/gpt-oss-20b`), first words after 1.8 s.
+- The question at which "llm call gemini ... error" stopped appearing in the log: number 3.
 
 ### The bill
 
-- /v1/usage today: calls 20, errors 2, fallbacks 2, cost Rs 0.20
-- Average per answered question: Rs 0.01
-
+- `/v1/usage` today: calls 20, errors 2, fallbacks 2, cost Rs 0.20.
+- Average per answered question: Rs 0.01.
 
 ### One thing that went wrong today, and how I fixed it
-The Gemini API returned HTTP 429 because the quota was exceeded.
-I waited for quota availability and planned to rerun the same command.
+
+The Gemini API returned HTTP 429 because the quota was exceeded. I waited for quota availability and planned to rerun the same command.
 
 ## D09 · Prompt versions compared
 
 <!-- prompts:start -->
 
 | Prompt version | Correct | Accuracy | Invalid replies | Avg tokens in |
-|---|---|---|---|---|
+|---|---:|---:|---:|---:|
 | classify_v1 | 19/20 | 95% | 0 | 106 |
 | classify_v2 | 19/20 | 95% | 0 | 278 |
 | classify_v3 | 19/20 | 95% | 0 | 463 |
@@ -286,65 +283,100 @@ I waited for quota availability and planned to rerun the same command.
 <!-- prompts:end -->
 
 ### One thing that went wrong today, and how I fixed it
-The initial classify_v4 prompt returned full answers instead of the required
-classification labels. I corrected the output-format instructions and reran
-the evaluation. classify_v4 achieved 20/20 (100%) with zero invalid replies,
-making it the best-performing version.
 
-### D09 · Prompt versions compared
+The initial classify_v4 prompt returned full answers instead of the required classification labels. I corrected the output-format instructions and reran the evaluation. classify_v4 achieved 20/20 (100%) with zero invalid replies, making it the best-performing version.
 
-- My best router prompt: classify_v4 with 20 / 20 (100%)
+### Prompt evaluation
+
+- My best router prompt: `classify_v4` with 20 / 20 (100%).
 - What I changed in v4, and what happened to the score: corrected the output-format instructions; v4 achieved 20 / 20 with zero invalid replies.
-
-- The question my best version still gets wrong: Line 13, wanted `personal`, got `docs` — the classifier confused tracking an individual RTI application with general RTI documentation.
+- The question my earlier versions got wrong: Line 13, wanted `personal`, got `docs`. The corrected v4 evaluation achieved 20/20 (100%).
+- A question still requiring further evaluation: Test classify_v4 with additional unseen questions to check whether the improvement generalises.
 - A label in my test set that I changed after seeing the results: None.
-- Input tokens per question: v1 103, best version 103. The extra tokens in v2 and v3 did not improve accuracy.
+- Average input tokens per question from the evaluation table: v1 106, v4 231. The extra prompt instructions should be evaluated against their accuracy benefit.
 
 ### My contract (DocMeta)
 
 - Fields I kept from my project card: title, page_no, headings.
-- Fields I deleted, and why they make no sense per document:
-  document-level fields that do not apply to individual documents.
-- The field I tightened, and how:
-  page_no must be a positive integer, and title must be a non-empty string.
+- Fields I deleted, and why they make no sense per document: document-level fields that do not apply to individual documents.
+- The field I tightened, and how: page_no must be a positive integer, and title must be a non-empty string.
 
 ### Extraction run
 
-- Prompt version: extract_v1 · documents: 3 ok, 0 repaired, 0 failed (of 11 parsed)
-- Not finished? Yes. Gemini API returned HTTP 429 because the current quota was exceeded. 8 documents are pending.
-- Most common failure reason: Gemini API quota exceeded (HTTP 429). Wait for quota availability and resume using the same command.
+**Historical extraction result:**
+
+- Prompt version: `extract_v1`.
+- Documents: 3 ok, 0 repaired, 0 failed (of 11 parsed).
+- At that time, Gemini API returned HTTP 429 because the current quota was exceeded. Eight documents were pending.
+- Most common failure reason: Gemini API quota exceeded (HTTP 429).
 - A record that was valid but wrong: Not yet verified.
-- Cost at list price: Rs 0.1678 in total, approximately Rs 0.0559 per successfully extracted document.
+- Historical cost at list price: Rs 0.1678 in total, approximately Rs 0.0559 per successfully extracted document.
 
-### D10 · Queue and worker
+**Latest schema-mode check:**
 
-- First run: **10** documents queued, finished in **— s**. Done **9**, skipped **0**, failed **1**
-- Pace: **— s per document** (INGEST_RPM = **12**, INGEST_CONCURRENCY = **2**)
+- Command: `uv run python scripts/extract_metadata.py --schema`
+- Output: `pending=0 ok=0 repaired=0 failed=0`.
+- Model calls: 0.
+- This run did not make a provider request, so provider-enforced JSON schema has not yet been verified by this run.
+
+## D10 · Queue and worker
+
+### First ingestion run
+
+- First run: **10** documents queued, finished in **— s**. Done **9**, skipped **0**, failed **1**.
+- Pace: **— s per document** (`INGEST_RPM = 12`, `INGEST_CONCURRENCY = 2`).
+
+*Note: Confirm the first-run figures and elapsed time from the actual D10 job output before treating them as final.*
 
 ### Kill test
 
-- Queued: 20. At the kill: queued **—**, running **—**, done **—**, failed **—**
-- After the new worker: done **—** + skipped **—** + failed **—** = **20** (must be 20)
-- Documents in the database: **—**, different IDs: **—** (must be equal)
-- The interrupted items came back after **— s**. Why that long: **—**
-- Why nothing was doubled (one sentence, in my own words): **The worker uses idempotent processing and unique document IDs to prevent duplicate document insertion.**
+- Queued: 20. At the kill: queued **—**, running **—**, done **—**, failed **—**.
+- After the new worker: done **—** + skipped **—** + failed **—** = **20**.
+- Documents in the database for the test: **—**, different IDs: **—**.
+- The interrupted items came back after **— s**. Why that long: **—**.
+- Why nothing was doubled: The worker uses idempotent processing and unique document IDs to prevent duplicate document insertion.
+
+*Do not use the aggregate 61 queue-item history as the 20-item kill-test result.*
+
+### Current aggregate queue inspection
+
+Latest `scripts/inspect_queue.py` inspection:
+
+| Queue status | Items |
+|---|---:|
+| Done | 27 |
+| Skipped | 31 |
+| Failed | 3 |
+| Total | 61 |
+
+- Total documents in the database: 27.
+- The database contains 5 seeded records and 22 ingested documents.
+- The three failed queue items refer to the same scanned Marathi RTI Act PDF.
+- The file has no extractable text layer (`no_text_layer`); OCR is required before retrying it.
+- Skipped items demonstrate duplicate detection during ingestion.
+- These aggregate counts are queue history, not the isolated D10 kill test.
 
 ### Dead-letter list
 
 | Stage (parse / extract / download / gave up) | Items | What I did |
 |---|---|---|
-| Extract / gave up | Item 8 | LLM rate limits (Gemini 503 and Groq 429) caused retries and a 60-second timeout |
-| Parse / gave up | Item 11 | Failed; exact reason still needs checking |
+| Extract / gave up | Item 8 (historical report) | LLM rate limits (Gemini 503 and Groq 429) caused retries and a 60-second timeout. |
+| Parse / gave up | Items 11, 12 and 55 (latest queue inspection) | All refer to the same Marathi RTI Act PDF. It has no text layer; OCR is required. |
 
 ### Live ingestion
 
-- RTI Mate on Render: **5 documents in the database** (reported in INGEST_REPORT.md); live 5-document test result: **not yet confirmed**. Failed: **—**. The reasons: **—**
+- RTI Mate on Render: **5 documents in the database** (historical count from an earlier `INGEST_REPORT.md`).
+- Current live database count: **not yet rechecked**.
+- Live 5-document test result: **not yet confirmed**.
+- Failed: **—**. Reasons: **—**.
 - A request without the token gets status **—** (verify from the actual HTTP response).
 
 ### Week 2 against Monday's estimate
 
-- docs/CAPACITY.md said: **—** pages, **—** tokens. docs/INGEST_REPORT.md says: **124** pages, **54,975** tokens.
-- The difference, and why: **Cannot calculate until the Monday estimate is checked.**
+- Monday's `docs/CAPACITY.md` estimate: **—** pages, **—** tokens.
+- Earlier `docs/INGEST_REPORT.md` report: **124** pages, **54,975** tokens.
+- Latest dataset report: **20 manifest files, 373 estimated pages**.
+- The difference: **Cannot calculate accurately until the Monday estimate and latest ingestion report are compared using the same corpus and database scope.**
 
 ### One thing that went wrong today, and how I fixed it
 
