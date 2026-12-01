@@ -441,3 +441,15 @@ Spot checks (5 per strategy, seed 11). For each: could it answer a question on i
 - Valid parent references: 653
 - Missing parent references: 0
 - Result: PASS — all child chunks reference valid parents.
+
+
+### D12 · Embeddings
+
+- First full run: 978 chunk texts, 160 requests attempted before HTTP 429, duration not recorded. Second run: 32 cached entries reported; remaining requests not confirmed.
+- I chose — because the model comparison has not yet completed.
+- A question both models got wrong: Not yet evaluated.
+- Best score of my unanswerable question 6: Not yet measured. Lowest best score of an answerable one: Not yet measured.
+
+### One thing that went wrong today, and how I fixed it
+
+- Gemini embedding API returned HTTP 429 because the API quota was exceeded. I stopped the run and preserved the existing cache. I will resume embedding when the quota becomes available.
