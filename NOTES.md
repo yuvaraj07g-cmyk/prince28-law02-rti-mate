@@ -435,3 +435,9 @@ Spot checks (5 per strategy, seed 11). For each: could it answer a question on i
 - **Cause:** The local PostgreSQL Docker container was not running.
 - **Fix:** Started the PostgreSQL container using `docker compose up -d db`.
 - **Verification:** `uv run poe test-integration` completed successfully with 25 passed tests.
+### Parent-child integrity check
+
+- Child chunks: 653
+- Valid parent references: 653
+- Missing parent references: 0
+- Result: PASS — all child chunks reference valid parents.
