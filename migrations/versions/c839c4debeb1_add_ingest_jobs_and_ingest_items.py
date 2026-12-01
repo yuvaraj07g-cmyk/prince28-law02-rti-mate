@@ -8,7 +8,7 @@ Revises: 6029561ecd2d
 from typing import Sequence, Union
 
 # revision identifiers, used by Alembic.
-revision: str = "c839c4debeb1"
+revision: str = "c839c4debeb1"  # pragma: allowlist secret
 down_revision: Union[str, Sequence[str], None] = "6029561ecd2d"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
