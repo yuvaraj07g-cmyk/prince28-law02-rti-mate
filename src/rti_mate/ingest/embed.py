@@ -199,6 +199,11 @@ class TokenPace:
             await self._sleep(delay)
 
 
+def token_pace_for(embedder: Embedder, per_minute: float) -> TokenPace | None:
+    """Apply provider quotas to API calls, not to models running on the local CPU."""
+    return None if embedder.model.startswith("local:") else TokenPace(per_minute)
+
+
 async def missing(
     session: AsyncSession, embedder: Embedder, strategy: str, document_id: int | None = None
 ) -> list[tuple[str, str]]:

@@ -77,6 +77,13 @@ uv run uvicorn rti_mate.api.main:create_app --factory --reload
 
 Then open http://localhost:8000/docs
 
+### Ask a question
+
+`POST /v1/ask` accepts a JSON body such as `{"question":"What is the RTI response time?"}`.
+It returns the answer, request latency in seconds, and a `cached` flag. Successful answers
+are kept in a bounded in-memory cache for the lifetime of that API process. The endpoint
+uses the configured chat prompt and LLM providers; configure their API keys in `.env`.
+
 ## Checks
 
 ```bash
