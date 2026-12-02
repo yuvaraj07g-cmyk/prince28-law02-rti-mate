@@ -339,13 +339,11 @@ The initial classify_v4 prompt returned full answers instead of the required cla
 
 ### Kill test
 
-- Queued: 20. At the kill: queued **—**, running **—**, done **—**, failed **—**.
-- After the new worker: done **—** + skipped **—** + failed **—** = **20**.
-- Documents in the database for the test: **—**, different IDs: **—**.
-- The interrupted items came back after **— s**. Why that long: **—**.
-- Why nothing was doubled: The worker uses idempotent processing and unique document IDs to prevent duplicate document insertion.
-
-*Do not use the aggregate 61 queue-item history as the 20-item kill-test result.*
+- Queued: 20. At the kill: queued 8 , running 1 , done 8 , failed 3
+- After the new worker: done 15 + skipped 0 + failed 5 = 20 (must be 20)
+- Documents in the database: 17 , different ids: 17 (must be equal)
+- The interrupted items came back after ~60 s. Why that long: `INGEST_JOB_TIMEOUT` is 60 seconds, so Redis holds the visibility lock on in-progress jobs until that timeout expires before offering them to the new worker.
+- Why nothing was doubled (one sentence, in my own words): Before parsing or extracting, the worker hashes the file (`sha256`) and checks `Document.external_id` in Postgres, skipping anything already stored.
 
 ### Current aggregate queue inspection
 
@@ -369,9 +367,8 @@ Latest `scripts/inspect_queue.py` inspection:
 
 | Stage (parse / extract / download / gave up) | Items | What I did |
 |---|---|---|
-| Extract / gave up | Item 8 (historical report) | LLM rate limits (Gemini 503 and Groq 429) caused retries and a 60-second timeout. |
-| Parse / gave up | Items 11, 12 and 55 (latest queue inspection) | All refer to the same Marathi RTI Act PDF. It has no text layer; OCR is required. |
-
+| gave up (LLMUnavailable / rate limit) | 2 | Groq hit its 8,000 TPM limit while Gemini's circuit breaker was open; left on the dead-letter list as an honest failure. |
+| downloaded by hand (`via: manual`) | 3 | Expected failure since the files only exist locally on the machine that downloaded them; kept in dead-letter list. |
 ### Live ingestion
 
 - RTI Mate on Render: **5 documents in the database** (historical count from an earlier `INGEST_REPORT.md`).
@@ -414,88 +411,169 @@ Redis initially could not be reached by the ingestion queue. I corrected the loc
 <!-- chunks:start -->
 | | fixed | structure |
 |---|---|---|
-| Documents | 13 | 13 |
-| Chunks | 444 | 909 |
-| Parents (bigger context) | 0 | 124 |
-| Tokens in all chunks | 174,860 | 148,404 |
-| Smallest | 75 | 1 |
-| 10% are below | 396 | 13 |
-| Median | 399 | 73 |
-| 90% are below | 399 | 393 |
+| Documents | 22 | 22 |
+| Chunks | 480 | 1,041 |
+| Parents (bigger context) | 0 | 138 |
+| Tokens in all chunks | 186,990 | 159,094 |
+| Smallest | 50 | 1 |
+| 10% are below | 396 | 14 |
+| Median | 399 | 76 |
+| 90% are below | 399 | 388 |
 | Largest | 399 | 735 |
-| Tiny (under 20 tokens) | 0 | 173 |
-| Over the limit | 0 | 53 |
+| Tiny (under 20 tokens) | 0 | 187 |
+| Over the limit | 0 | 50 |
 | Exact duplicates | 0 | 0 |
-| Document with most chunks | EFZT S F ZFH 5 (26%) | liriff *moil* (48%) |
-| of kind `list` | 0 | 55 |
-| of kind `table` | 0 | 20 |
-| of kind `text` | 444 | 834 |
+| Document with most chunks | EFZT S F ZFH 5 (24%) | liriff *moil* (42%) |
+| of kind `list` | 0 | 44 |
+| of kind `table` | 0 | 25 |
+| of kind `text` | 480 | 972 |
 
 Chunk limit: 400 tokens. Histogram (tokens: chunks):
 
-```
+```text
 fixed
        0-49                                0
-      50-99                                2
-    100-199                                4
+      50-99                                3
+    100-199 #                              11
     200-299                                2
-    300-399 ############################## 436
+    300-399 ############################## 464
     400-599                                0
     600-999                                0
       1000+                                0
 structure
-       0-49 ############################## 400
-      50-99 #######                        89
-    100-199 #####                          68
-    200-299 ######                         75
-    300-399 ################               218
-    400-599 ####                           55
+       0-49 ############################## 437
+      50-99 #########                      126
+    100-199 ########                       117
+    200-299 #######                        101
+    300-399 ##############                 206
+    400-599 ###                            50
     600-999                                4
       1000+                                0
 ```
 <!-- chunks:end -->
+
 ### D11 · My decision
 
-**Status: partial corpus snapshot.** These counts and IDs are from the 13 parsed, non-record documents currently stored in the local PostgreSQL database; the dataset manifest lists 23 files. Re-run the chunking and spot checks after the remaining files are parsed. Chunk IDs can change after a database reload or rebuild. I ran `chunk_stats.py --spot 5 --strategy <fixed|structure>` with seed 11 and inspected the returned chunks.
+**Status: partial corpus snapshot.**
+
+The statistics above are from the local PostgreSQL database snapshot containing 22 documents for each strategy. The dataset manifest lists 23 files, so the corpus should be checked again after parsing any remaining files. Chunk IDs may change after a database reload or rebuild.
+
+I ran `chunk_stats.py --spot 5` for both strategies using `--seed 42` and inspected the returned chunks.
+
+#### Actual spot checks
 
 | # | Strategy | Document, page (chunk ID) | Tokens | Makes sense alone? | What I observed |
 |---|---|---|---:|---|---|
-| 1 | structure | `liriff *moil*` (Hindi RTI Act), page 19 (946) | 30 | No | Tiny fragment; legacy-font extraction is garbled. |
-| 2 | structure | `liriff *moil*` (Hindi RTI Act), page 25 (1056) | 35 | No | Tiny fragment; legacy-font extraction is garbled. |
-| 3 | structure | `EXTRAORDINARY`, page 4 (1339) | 128 | Yes | Readable Rules 2019 clauses on short title and commencement. |
-| 4 | structure | `jftš bgW«` (Tamil Nadu guide), page 11 (1445) | 425 | No | Legacy-font text is garbled; also exceeds the 400-token target. |
-| 5 | structure | `jftš bgW«` (Tamil Nadu guide), page 24 (1454) | 393 | Partial | Contact table structure is present, but legacy-font Tamil text is garbled. |
-| 6 | fixed | `EFZT S F ZFH 5` (Gujarati RTI Act), page 13 (232) | 399 | No | Garbled legacy-font text; starts within a section. |
-| 7 | fixed | `EFZT S F ZFH 5` (Gujarati RTI Act), page 37 (287) | 399 | No | Garbled legacy-font text; begins and ends mid-section. |
-| 8 | fixed | `Microsoft Word - 2005-06 Kannada Report- CORRECTED1`, page 28 (400) | 396 | No | Kannada legacy-font extraction is garbled. |
-| 9 | fixed | `jftš bgW«` (Tamil Nadu guide), page 37 (439) | 392 | Partial | Directory table continues without its column header. |
-| 10 | fixed | `Requirements: RTI Mate`, page 1 (444) | 281 | Yes | Complete short Markdown document fits in one chunk. |
+| 1 | fixed | *The Right to Information Act, 2005*, page 9 (6242) | 396 | Yes | Contains Section 7(1), including the general 30-day response rule. |
+| 2 | fixed | *The Right to Information Act, 2005*, page 4 (6287) | 397 | Partial | RTI Act content; the chunk is close to the 400-token target. |
+| 3 | fixed | Hindi RTI document, page 13 (6370) | 398 | No | Legacy-font/OCR text is garbled and difficult to understand. |
+| 4 | fixed | Gazette / RTI Rules 2019, page 1 (6557) | 399 | Partial | Contains Gazette and RTI Rules content; fixed-size splitting can separate related context. |
+| 5 | fixed | Kannada report, page 18 (6609) | 399 | No | Kannada text is difficult to interpret because of extraction/OCR quality. |
+| 6 | structure | *The Right to Information Act, 2005*, page 12 (5176) | 297 | Yes | Preserves a section about the third-party notice period. |
+| 7 | structure | State Information Commission document, page 13 (5283) | 402 | Partial | Preserves related content, but exceeds the 400-token target slightly. |
+| 8 | structure | OCR-heavy document, page 10 (5453) | 24 | No | Very short fragment; does not provide enough context by itself. |
+| 9 | structure | Kannada report, page 18 (5850) | 312 | No | Kannada extraction is difficult to interpret. |
+| 10 | structure | OCR-heavy document, page 14 (6001) | 56 | No | Short fragment with limited standalone meaning. |
 
-- Q1: "What is the time limit for a public authority to reply to an RTI application?" The answer is in RTI Act Section 7(1): within 30 days, or within 48 hours if the request concerns life or liberty. I verified the full text in structure chunk **472** (page 9, 336 tokens) and fixed chunk **13** (page 9, 396 tokens). I would show structure chunk 472: it starts at "7. Disposal of request" and keeps the response rule together. Fixed chunk 13 contains the same rule, but starts with the end of Section 6.
-- I chose the **fixed** strategy overall: it produced 444 searchable chunks versus 909 for structure, and none of its chunks exceeded 400 tokens. Structure preserved legal boundaries better in the Q1 example, but produced 173 chunks under 20 tokens and 53 over the limit; the spot checks also exposed garbled legacy-font documents in both strategies.
-- Chunk size: **400 tokens**. Fixed chunks had a maximum of 399 tokens in this database snapshot; structure can exceed the limit when a section or table is kept together.
+#### Q1 · Find the answer chunk
+
+- **Question:** What is the time limit for a public authority to reply to an RTI application?
+- **Answer:** Under Section 7(1) of the RTI Act, the public authority generally has 30 days from receiving the request to provide the information. If the request concerns the life or liberty of a person, the information must be provided within 48 hours.
+- **Verified answer chunk:** Fixed chunk **6242**, page **9**, containing **396 tokens**.
+- **Verification:** Inspected the chunk and confirmed that it contains Section 7(1) and the general 30-day response rule.
+
+#### Strategy decision
+
+I chose the **fixed** strategy based on the earlier 13-document corpus snapshot used for the strategy comparison. In that snapshot, fixed chunking produced 444 searchable chunks compared with 909 for structure-aware chunking.
+
+Fixed chunking kept chunks within the 400-token limit in that earlier snapshot. Structure-aware chunking produced 173 chunks under 20 tokens and 53 chunks over the limit. Structure-aware chunking can preserve legal section boundaries better, but its chunk sizes vary considerably.
+
+The latest 22-document statistics are recorded in the table above. They show that fixed chunking produced 480 chunks, while structure-aware chunking produced 1,041 chunks. These figures belong to the later database snapshot and should not be mixed with the earlier 13-document comparison.
+
+The spot checks also showed that OCR and legacy-font extraction problems affect both strategies.
+
+- **Chosen chunk size:** 400 tokens.
+- **Chosen strategy:** Fixed chunking.
+- **Reason:** More consistent chunk sizes and no chunks over the limit in the earlier comparison snapshot.
 
 ### One thing that went wrong today, and how I fixed it
 
-- **Problem:** `chunk_stats.py` first used a database host that did not resolve, and Windows' default text encoding could not print some sampled characters.
+- **Problem:** `chunk_stats.py` initially used a database host that did not resolve, and Windows' default text encoding could not print some sampled characters.
 - **Fix:** Pointed `DATABASE_URL` at the local Compose database and set `PYTHONUTF8=1`.
-- **Verification:** Generated both strategies from the parsed pages, inspected five samples per strategy, and refreshed the counts above.
+- **Verification:** Ran both strategies with `--spot 5 --seed 42` and inspected five samples from each strategy. I also identified the Q1 answer in fixed chunk 6242.
 
 ### Parent-child integrity check
 
 - Child chunks: 376
 - Valid parent references: 376
 - Missing parent references: 0
-- Result: PASS — all child chunks reference valid parents.
+- **Result: PASS** — all child chunks reference valid parents.
 
 
-### D12 · Embeddings
+## D12 · Embeddings
 
-- First full run: 978 chunk texts, 160 requests attempted before HTTP 429, duration not recorded. Second run: 32 cached entries reported; remaining requests not confirmed.
-- I chose — because the model comparison has not yet completed.
-- A question both models got wrong: Not yet evaluated.
-- Best score of my unanswerable question 6: Not yet measured. Lowest best score of an answerable one: Not yet measured.
+### Embedding run and cache verification
+
+- Embedding model: `gemini-embedding-001`.
+- Dimensions: 768.
+- Strategy: structure.
+- Total chunk texts: 1,041.
+- Initial cache: 994 entries; 47 remaining.
+- The first attempt stopped because of HTTP 429 (quota exceeded).
+- Resumed run: embedded the remaining 31 chunks successfully.
+- Final cache verification: 1,041 cached, 0 remaining.
+- Cache re-run: `embedded=0`, `tokens=0`, `requests=0`.
+- Result: all 1,041 structure chunks have cached embeddings.
+
+### D12 · Embedding models compared
+
+<!-- embeddings:start -->
+| Model @ size | Hit@5 | MRR | Vectors | MB | ms per question | Best score: answerable (median) | unanswerable (max) |
+|---|---|---|---|---|---|---|---|
+| gemini-embedding-001 @ 768 | 89% | 0.73 | 1,041 | 3.2 | 178 | 0.76 | 0.74 |
+| gemini-embedding-2 @ 768 | 78% | 0.59 | 1,041 | 3.2 | 158 | 0.77 | 0.73 |
+
+Rank of the first right chunk for every question (- = not in the top 20):
+
+| # | Question | gemini-embedding-001 @ 768 | gemini-embedding-2 @ 768 |
+|---|---|---|---|
+| 1 | What is the time limit for a public authority to reply to an RTI appli | 1 | 1 |
+| 2 | What is the RTI fee in Tamil Nadu? | - | 14 |
+| 3 | What information is exempt under Section 8(1)(j)? | 1 | 1 |
+| 4 | Our RWA in Tambaram wants details of road-repair contracts and bills f | 3 | 3 |
+| 5 | Compare the first appeal and the second appeal under the RTI Act. | 5 | 5 |
+| 6 | What information must be included when submitting an RTI application t | 1 | 1 |
+| 7 | Within how many days must a First Appellate Authority decide an RTI fi | 1 | 6 |
+| 8 | Under what circumstances can a Public Information Officer transfer an  | 1 | 1 |
+| 9 | What penalties can the Information Commission impose on a Public Infor | 1 | 2 |
+<!-- embeddings:end -->
+
+### Model choice
+
+I chose **`gemini-embedding-001` at 768 dimensions**.
+
+- It achieved 89% Hit@5 compared with 78% for Gemini-Embedding-2.
+- Its MRR was 0.73 compared with 0.59.
+- Gemini-Embedding-2 was slightly better on the median best score for answerable questions, but its overall retrieval metrics were lower.
+- Gemini-Embedding-001 is therefore my preferred model for RTI Mate retrieval.
+
+### Unanswerable question
+
+- **Q6:** Has the municipality received my RTI application?
+- This is a personal application-status question. The retrieval system cannot establish whether a particular municipality received an individual's application.
+- The User Manual contains instructions for checking application status, but that does not prove receipt.
+- Best similarity score for Q6: Gemini-001 = 0.74; Gemini-002 = 0.73.
 
 ### One thing that went wrong today, and how I fixed it
 
-- Gemini embedding API returned HTTP 429 because the API quota was exceeded. I stopped the run and preserved the existing cache. I will resume embedding when the quota becomes available.
+Gemini returned HTTP 429 because the API quota was exceeded during embedding. The completed embeddings were saved in the cache. I reran the embedding command after the quota became available, embedded the remaining chunks, and verified that a further run required zero new embeddings.
+
+### Final decision
+
+- Selected model: `gemini-embedding-001`.
+- Dimensions: 768.
+- Strategy: structure.
+- Cached vectors: 1,041.
+- Remaining embeddings: 0.
+- Two-model comparison: completed.
+- Cache verification: passed.
