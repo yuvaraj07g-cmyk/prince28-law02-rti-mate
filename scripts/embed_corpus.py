@@ -18,10 +18,10 @@ from rti_mate.config import get_settings
 from rti_mate.db.session import make_engine, make_sessionmaker
 from rti_mate.ingest.embed import (
     EmbeddingError,
-    TokenPace,
     build_embedder,
     cache_counts,
     embed_chunks,
+    token_pace_for,
 )
 
 
@@ -52,7 +52,7 @@ async def main_async(args: argparse.Namespace) -> int:
                     embedder,
                     strategy,
                     batch=settings.embed_batch,
-                    pace=TokenPace(args.tpm or settings.embed_tpm),
+                    pace=token_pace_for(embedder, args.tpm or settings.embed_tpm),
                     limit=args.limit,
                     progress=progress,
                 )

@@ -9,7 +9,6 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
@@ -22,26 +21,26 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     """Upgrade schema."""
     op.create_table(
-        'embedding_cache',
-        sa.Column('sha256', sa.String(length=64), nullable=False),
-        sa.Column('model', sa.String(length=80), nullable=False),
-        sa.Column('dims', sa.Integer(), nullable=False),
-        sa.Column('vector', postgresql.ARRAY(sa.REAL()), nullable=False),
+        "embedding_cache",
+        sa.Column("sha256", sa.String(length=64), nullable=False),
+        sa.Column("model", sa.String(length=80), nullable=False),
+        sa.Column("dims", sa.Integer(), nullable=False),
+        sa.Column("vector", sa.ARRAY(sa.REAL()), nullable=False),
         sa.Column(
-            'created_at',
+            "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.text('now()'),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.PrimaryKeyConstraint(
-            'sha256',
-            'model',
-            'dims',
-            name=op.f('pk_embedding_cache'),
+            "sha256",
+            "model",
+            "dims",
+            name=op.f("pk_embedding_cache"),
         ),
     )
 
 
 def downgrade() -> None:
     """Downgrade schema."""
-    op.drop_table('embedding_cache')
+    op.drop_table("embedding_cache")

@@ -8,7 +8,7 @@ from fastapi import APIRouter, FastAPI
 
 from rti_mate.api.errors import register_error_handlers
 from rti_mate.api.middleware import request_context
-from rti_mate.api.routes import chat, documents, health, ingest
+from rti_mate.api.routes import ask, chat, documents, health, ingest
 from rti_mate.config import Settings, get_settings
 from rti_mate.db.llm_calls import make_recorder
 from rti_mate.db.session import make_engine, make_sessionmaker
@@ -45,6 +45,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
     app.state.system_prompt = chat.load_prompt(settings.prompts_dir)  # missing file: no start
+    app.state.prompt_version = chat.PROMPT_VERSION
+    app.state.ask_cache = ask.AnswerCache()
     app.state.gateway = build_gateway(settings, make_recorder(app.state.sessionmaker))
 
     app.middleware("http")(request_context)
@@ -52,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     v1 = APIRouter(prefix="/v1")
     v1.include_router(documents.router)
+    v1.include_router(ask.router)
     v1.include_router(chat.router)
     v1.include_router(ingest.router)
     app.include_router(health.router)

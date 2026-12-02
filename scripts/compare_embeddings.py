@@ -24,10 +24,10 @@ from rti_mate.db.models import Chunk, Document, EmbeddingCache
 from rti_mate.db.session import make_engine, make_sessionmaker
 from rti_mate.ingest.embed import (
     EmbeddingError,
-    TokenPace,
     build_embedder,
     cosine,
     embed_chunks,
+    token_pace_for,
 )
 from rti_mate.retrieval.evalset import first_hit, load_cases, summarise
 
@@ -72,7 +72,11 @@ async def run_model(session, settings, spec: str, cases, args) -> dict:
         raise EmbeddingError("no GEMINI_API_KEY (or EMBED_API_KEY) in .env")
     strategy = settings.chunk_strategy
     made = await embed_chunks(
-        session, embedder, strategy, batch=settings.embed_batch, pace=TokenPace(settings.embed_tpm)
+        session,
+        embedder,
+        strategy,
+        batch=settings.embed_batch,
+        pace=token_pace_for(embedder, settings.embed_tpm),
     )
     rows = await load_vectors(session, embedder, strategy)
     started = time.perf_counter()
@@ -167,6 +171,8 @@ async def main_async(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("models", nargs="+", help="model names; name@256 sets the vector size")
     parser.add_argument("--set", default="eval/retrieval_set.jsonl")

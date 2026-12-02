@@ -15,6 +15,7 @@ from rti_mate.ingest.embed import (
     build_embedder,
     cosine,
     fit,
+    token_pace_for,
 )
 from rti_mate.retrieval.evalset import Case, first_hit, load_cases, matches, summarise
 
@@ -138,6 +139,14 @@ def test_without_a_key_there_is_no_embedder():
     keyed = settings.model_copy(update={"gemini_api_key": "k"})
     made = build_embedder(keyed, "gemini-embedding-2", 256)
     assert (made.model, made.dims, made.batch) == ("gemini-embedding-2", 256, 16)
+
+
+def test_only_remote_embedders_are_rate_limited():
+    local = FakeEmbedder()
+    local.model = "local:test-model"
+
+    assert token_pace_for(local, 6000) is None
+    assert isinstance(token_pace_for(FakeEmbedder(), 6000), TokenPace)
 
 
 def test_the_question_set_is_read_line_by_line(tmp_path):

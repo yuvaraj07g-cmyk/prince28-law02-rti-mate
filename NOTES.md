@@ -408,37 +408,83 @@ Redis initially could not be reached by the ingestion queue. I corrected the loc
 | cic-organisation-functions.pdf | PyMuPDF / pypdf | 8 | 17,652 chars, 18 headings, 3 tables | 17,372 chars, 0 headings, 0 tables | 0.64 s / 0.28 s | |
 <!-- parsers:end -->
 
-## ### D11 · My decision
 
-Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+## D11 · Chunking: two strategies
 
-| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+<!-- chunks:start -->
+| | fixed | structure |
+|---|---|---|
+| Documents | 13 | 13 |
+| Chunks | 444 | 909 |
+| Parents (bigger context) | 0 | 124 |
+| Tokens in all chunks | 174,860 | 148,404 |
+| Smallest | 75 | 1 |
+| 10% are below | 396 | 13 |
+| Median | 399 | 73 |
+| 90% are below | 399 | 393 |
+| Largest | 399 | 735 |
+| Tiny (under 20 tokens) | 0 | 173 |
+| Over the limit | 0 | 53 |
+| Exact duplicates | 0 | 0 |
+| Document with most chunks | EFZT S F ZFH 5 (26%) | liriff *moil* (48%) |
+| of kind `list` | 0 | 55 |
+| of kind `table` | 0 | 20 |
+| of kind `text` | 444 | 834 |
+
+Chunk limit: 400 tokens. Histogram (tokens: chunks):
+
+```
+fixed
+       0-49                                0
+      50-99                                2
+    100-199                                4
+    200-299                                2
+    300-399 ############################## 436
+    400-599                                0
+    600-999                                0
+      1000+                                0
+structure
+       0-49 ############################## 400
+      50-99 #######                        89
+    100-199 #####                          68
+    200-299 ######                         75
+    300-399 ################               218
+    400-599 ####                           55
+    600-999                                4
+      1000+                                0
+```
+<!-- chunks:end -->
+### D11 · My decision
+
+**Status: partial corpus snapshot.** These counts and IDs are from the 13 parsed, non-record documents currently stored in the local PostgreSQL database; the dataset manifest lists 23 files. Re-run the chunking and spot checks after the remaining files are parsed. Chunk IDs can change after a database reload or rebuild. I ran `chunk_stats.py --spot 5 --strategy <fixed|structure>` with seed 11 and inspected the returned chunks.
+
+| # | Strategy | Document, page (chunk ID) | Tokens | Makes sense alone? | What I observed |
 |---|---|---|---:|---|---|
-| 1 | structure | RTI Act, page 5 (example) | 120 | Yes | No major issue |
-| 2 | structure | RTI Rules, page 3 (example) | 18 | No | Too short; missing context |
-| 3 | structure | DoPT Guide, page 8 (example) | 245 | Yes | Section heading missing |
-| 4 | structure | RTI Act, page 12 (example) | 430 | Yes | Slightly exceeds chunk limit |
-| 5 | structure | Tamil Nadu RTI Rules, page 4 (example) | 65 | Partly | List item separated from heading |
-| 6 | fixed | RTI Act, page 5 (example) | 399 | Yes | Starts in the middle of a section |
-| 7 | fixed | RTI Rules, page 3 (example) | 399 | Yes | Context is split between chunks |
-| 8 | fixed | DoPT Guide, page 8 (example) | 399 | Yes | Section heading missing |
-| 9 | fixed | RTI Act, page 12 (example) | 399 | Partly | Table information split |
-| 10 | fixed | Tamil Nadu RTI Rules, page 4 (example) | 399 | Yes | Minor context loss |
+| 1 | structure | `liriff *moil*` (Hindi RTI Act), page 19 (946) | 30 | No | Tiny fragment; legacy-font extraction is garbled. |
+| 2 | structure | `liriff *moil*` (Hindi RTI Act), page 25 (1056) | 35 | No | Tiny fragment; legacy-font extraction is garbled. |
+| 3 | structure | `EXTRAORDINARY`, page 4 (1339) | 128 | Yes | Readable Rules 2019 clauses on short title and commencement. |
+| 4 | structure | `jftš bgW«` (Tamil Nadu guide), page 11 (1445) | 425 | No | Legacy-font text is garbled; also exceeds the 400-token target. |
+| 5 | structure | `jftš bgW«` (Tamil Nadu guide), page 24 (1454) | 393 | Partial | Contact table structure is present, but legacy-font Tamil text is garbled. |
+| 6 | fixed | `EFZT S F ZFH 5` (Gujarati RTI Act), page 13 (232) | 399 | No | Garbled legacy-font text; starts within a section. |
+| 7 | fixed | `EFZT S F ZFH 5` (Gujarati RTI Act), page 37 (287) | 399 | No | Garbled legacy-font text; begins and ends mid-section. |
+| 8 | fixed | `Microsoft Word - 2005-06 Kannada Report- CORRECTED1`, page 28 (400) | 396 | No | Kannada legacy-font extraction is garbled. |
+| 9 | fixed | `jftš bgW«` (Tamil Nadu guide), page 37 (439) | 392 | Partial | Directory table continues without its column header. |
+| 10 | fixed | `Requirements: RTI Mate`, page 1 (444) | 281 | Yes | Complete short Markdown document fits in one chunk. |
 
-- The chunk that holds the answer to my question 1 ("What is the time limit for a public authority to reply to an RTI application?"): structure chunk **example only** (page 5), fixed chunk **example only**. Which one would I rather show the model? **The structure chunk, if it preserves Section 7(1) and the 30-day response rule together.**
-- I chose the **fixed** strategy because it produced 480 chunks compared with 976 structure chunks, and all fixed chunks stayed within the 400-token limit. The structure strategy produced 180 tiny chunks and 55 oversized chunks.
-- Chunk size: **400 tokens**, because it provides consistent retrieval units and keeps fixed chunks within the configured limit.
+- Q1: "What is the time limit for a public authority to reply to an RTI application?" The answer is in RTI Act Section 7(1): within 30 days, or within 48 hours if the request concerns life or liberty. I verified the full text in structure chunk **472** (page 9, 336 tokens) and fixed chunk **13** (page 9, 396 tokens). I would show structure chunk 472: it starts at "7. Disposal of request" and keeps the response rule together. Fixed chunk 13 contains the same rule, but starts with the end of Section 6.
+- I chose the **fixed** strategy overall: it produced 444 searchable chunks versus 909 for structure, and none of its chunks exceeded 400 tokens. Structure preserved legal boundaries better in the Q1 example, but produced 173 chunks under 20 tokens and 53 over the limit; the spot checks also exposed garbled legacy-font documents in both strategies.
+- Chunk size: **400 tokens**. Fixed chunks had a maximum of 399 tokens in this database snapshot; structure can exceed the limit when a section or table is kept together.
 
 ### One thing that went wrong today, and how I fixed it
 
-- **Problem:** PostgreSQL integration tests initially failed with a connection-refused error.
-- **Cause:** The local PostgreSQL Docker container was not running.
-- **Fix:** Started the PostgreSQL container using `docker compose up -d db`.
-- **Verification:** `uv run poe test-integration` completed successfully with 25 passed tests.
+- **Problem:** `chunk_stats.py` first used a database host that did not resolve, and Windows' default text encoding could not print some sampled characters.
+- **Fix:** Pointed `DATABASE_URL` at the local Compose database and set `PYTHONUTF8=1`.
+- **Verification:** Generated both strategies from the parsed pages, inspected five samples per strategy, and refreshed the counts above.
+
 ### Parent-child integrity check
 
-- Child chunks: 653
-- Valid parent references: 653
+- Child chunks: 376
+- Valid parent references: 376
 - Missing parent references: 0
 - Result: PASS — all child chunks reference valid parents.
 
